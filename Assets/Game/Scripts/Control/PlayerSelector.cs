@@ -97,7 +97,6 @@ namespace RPG.Control
             {
                 selectedUpdated();
             }
-
         }
 
         private void DeSelectOtherPlayerControllers()

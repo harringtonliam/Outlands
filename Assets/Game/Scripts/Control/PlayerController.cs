@@ -7,6 +7,7 @@ using RPG.Core;
 using System;
 using RPG.Attributes;
 using UnityEngine.AI;
+using RPG.MovementGrid;
 
 namespace RPG.Control
 {
@@ -39,6 +40,9 @@ namespace RPG.Control
         // Update is called once per frame
         void Update()
         {
+            //Interaction on a single player character only happens during combat
+            if(!isInCombat())  return; 
+
             if (InteractWithUI()) return;
 
             if (!playerSelector.IsSelected) return;
@@ -47,11 +51,13 @@ namespace RPG.Control
             {
                 return;
             }
+
+            //if (InteractWithMovement()) return;
         }
 
         public void PlayerDead()
         {
-            GameOver gameOver = FindFirstObjectByType<GameOver>();
+            GameOver gameOver = FindAnyObjectByType<GameOver>();
             if (gameOver!= null)
             {
                 gameOver.GameOverActions();
@@ -110,9 +116,13 @@ namespace RPG.Control
             bool hashit = RaycastNavMesh(out target); ;
             if (hashit)
             {
-                if (!GetComponent<Mover>().CanMoveTo(target)) return false;
+                //The CanMove to is the orginal check which looks at navpath lenght
+                //if (!GetComponent<Mover>().CanMoveTo(target)) return false;
+                //For combat on the grid we will check a grid postion
+                GridPosition mouseGridPosition = LevelGrid.Instance.GetGridPosition(target);
+                if(InputManager.Instance.IsMouseButtonDown() && !mover.IsValidActionGridPosition(mouseGridPosition)) return false; 
 
-               if (InputManager.Instance.IsMouseButtonDown())
+                if (InputManager.Instance.IsMouseButtonDown())
                 {
                     mover.StartMovementAction(target, 1f); ;
                 }
@@ -144,6 +154,11 @@ namespace RPG.Control
             return Camera.main.ScreenPointToRay(InputManager.Instance.GetMouseScreenPosition());
         }
 
-        
+        private bool isInCombat()
+        {
+            //TODO: return true for now
+            return true;
+        }
+
     }
 }

@@ -59,5 +59,10 @@ namespace RPG.MovementGrid
             }
         }
 
+        public bool IsOccupied()
+        {
+            return movers.Count > 0;
+        }
+
     }
 }

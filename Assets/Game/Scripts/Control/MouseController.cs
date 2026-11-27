@@ -7,6 +7,7 @@ using UnityEngine.EventSystems;
 using RPG.Movement;
 using RPG.Core;
 using RPG.UI.InGame;
+using RPG.MovementGrid;
 
 namespace RPG.Control
 {
@@ -42,6 +43,9 @@ namespace RPG.Control
         // Update is called once per frame
         void Update()
         {
+            //During combat interaction is handled in the PlayerController class
+            //if (isInCombat()) return;
+
             if (InteractWithUI()&& !isMouseBeingDragged) return;
 
             //TODO: THis code testing player selection should not be needed anymore, its all handled in InteractWithComponent since 05/05/2025
@@ -139,6 +143,9 @@ namespace RPG.Control
             if (hashit)
             {
                 Mover mover = PlayerSelector.GetFirstSelectedPlayer().GetComponent<Mover>();
+                
+
+
                 if (!mover.CanMoveTo(target)) return false;
                 if (InputManager.Instance.IsMouseButtonUp())
                 {
@@ -178,7 +185,8 @@ namespace RPG.Control
                             destinationIndicator.transform.position = player.transform.position;
                             destinationIndicator.gameObject.SetActive(false);
                             Mover playerMover = player.GetComponent<Mover>();
-                            if (playerMover != null && playerMover.CanMoveTo(newDestinaton))
+
+                            if (playerMover != null && playerMover.CanMoveTo(newDestinaton)  && playerMover.CanMoveToInCombat(newDestinaton))
                             {
                                 playerMover.StartMovementAction(newDestinaton, 1f);
                             }
@@ -306,6 +314,8 @@ namespace RPG.Control
             }
             return new CursorMapping();
         }
+
+
 
 
 
