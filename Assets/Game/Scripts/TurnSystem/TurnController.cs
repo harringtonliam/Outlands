@@ -1,9 +1,12 @@
-using UnityEngine;
+using NUnit.Framework;
 using RPG.Combat;
 using RPG.Core;
+using RPG.EventBus;
 using System.Collections.Generic;
-using NUnit.Framework;
 using System.Linq;
+using UnityEngine;
+using RPG.EventBus;
+using RPG.Modes;
 
 namespace RPG.TurnSystem
 {
@@ -23,6 +26,21 @@ namespace RPG.TurnSystem
             public int initiativeScore; 
         }
 
+
+        private void Awake()
+        { 
+
+            Bus<CombatModeStartedEvent>.OnEvent += StartOfCombat;
+            Bus<CombatModeEndedEvent>.OnEvent += EndOfCombat;
+        }
+
+
+        private void OnDestroy()
+        {
+            Bus<CombatModeStartedEvent>.OnEvent -= StartOfCombat;
+            Bus<CombatModeEndedEvent>.OnEvent -= EndOfCombat;
+        }
+
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {
@@ -30,8 +48,9 @@ namespace RPG.TurnSystem
         }
 
 
-        private void StartOfCombat()
+        private void StartOfCombat(CombatModeStartedEvent args)
         {
+            Debug.Log("StartOfCombat");
             currentRound = 1;
             currentTurn = 0;
             //Create List if all particients Get all player, neutral and enemey charactsers   (All Fighting Scripts ???)
@@ -50,7 +69,7 @@ namespace RPG.TurnSystem
             StartRound();
         }
 
-        public void EndOfCombat()
+        public void EndOfCombat(CombatModeEndedEvent args)
         {
             //Set conditions for end of combat rounds
             //All enemies defeated
