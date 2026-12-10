@@ -7,6 +7,7 @@ using System.Linq;
 using UnityEngine;
 using RPG.EventBus;
 using RPG.Modes;
+using RPG.Control;
 
 namespace RPG.TurnSystem
 {
@@ -98,10 +99,17 @@ namespace RPG.TurnSystem
         {
             //Reset all actions (e.g. novment) for particpent
             //Make parcipent selected palyer or actviate their AI for NPC/enemey
+            Debug.Log("Starting turn " + participents[currentTurn].fighting.name);
+            PlayerSelector playerSelector;
+            if (participents[currentTurn].fighting.TryGetComponent<PlayerSelector>(out playerSelector))
+            {
+                playerSelector.SetSelected(true);
+            }
+
 
         }
 
-        private void EndTurn()
+        public void EndTurn()
         {
             //TODO: How does this know when a PCs/NPCs trun has ended? i.e they have used all their actions
 
@@ -112,6 +120,7 @@ namespace RPG.TurnSystem
             {
                 EndRound();
             }
+            StartTurn();
 
         }
 
