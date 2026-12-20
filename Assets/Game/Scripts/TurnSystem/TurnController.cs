@@ -5,7 +5,6 @@ using RPG.EventBus;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using RPG.EventBus;
 using RPG.Modes;
 using RPG.Control;
 
@@ -31,15 +30,14 @@ namespace RPG.TurnSystem
         private void Awake()
         { 
 
-            Bus<CombatModeStartedEvent>.OnEvent += StartOfCombat;
-            Bus<CombatModeEndedEvent>.OnEvent += EndOfCombat;
+            Bus<GameModeChangedEvent>.OnEvent += CheckForCombatGameMode;
+
         }
 
 
         private void OnDestroy()
         {
-            Bus<CombatModeStartedEvent>.OnEvent -= StartOfCombat;
-            Bus<CombatModeEndedEvent>.OnEvent -= EndOfCombat;
+            Bus<GameModeChangedEvent>.OnEvent -= CheckForCombatGameMode;
         }
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -49,8 +47,10 @@ namespace RPG.TurnSystem
         }
 
 
-        private void StartOfCombat(CombatModeStartedEvent args)
+        private void CheckForCombatGameMode(GameModeChangedEvent args)
         {
+            if (args.ModeController.CurrentGameMode != GameModes.Combat) return;
+            
             Debug.Log("StartOfCombat");
             currentRound = 1;
             currentTurn = 0;
@@ -70,13 +70,7 @@ namespace RPG.TurnSystem
             StartRound();
         }
 
-        public void EndOfCombat(CombatModeEndedEvent args)
-        {
-            //Set conditions for end of combat rounds
-            //All enemies defeated
-            //All players defeated
-            //Some external event?
-        }
+
 
         private void StartRound()
         {
@@ -100,19 +94,22 @@ namespace RPG.TurnSystem
             //Reset all actions (e.g. novment) for particpent
             //Make parcipent selected palyer or actviate their AI for NPC/enemey
             Debug.Log("Starting turn " + participents[currentTurn].fighting.name);
-            PlayerSelector playerSelector;
-            if (participents[currentTurn].fighting.TryGetComponent<PlayerSelector>(out playerSelector))
+            if (participents[currentTurn].fighting.TryGetComponent<PlayerSelector>(out PlayerSelector playerSelector))
             {
+                Bus<StartTurnEvent>.Raise(new StartTurnEvent(playerSelector.gameObject));
                 playerSelector.SetSelected(true);
             }
-
-
         }
 
         public void EndTurn()
         {
-            //TODO: How does this know when a PCs/NPCs trun has ended? i.e they have used all their actions
-
+            //TODO: How does this know when a PCs/NPCs turn has ended? i.e they have used all their actions
+            
+            //WHen a players turn has ended try disabling there l=movement line rendered
+            if (participents[currentTurn].fighting.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
+            {
+                lineRenderer.enabled = false;
+            }
             //If that was the End Turn of the last participent end the round and return
             //Move down the list of participents one step and start their turn
             currentTurn++;

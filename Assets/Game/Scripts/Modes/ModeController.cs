@@ -1,6 +1,7 @@
-using UnityEngine;
 using RPG.EventBus;
 using RPG.Events;
+using RPG.MovementGrid;
+using UnityEngine;
 using UnityEngine;
 
 namespace RPG.Modes
@@ -10,31 +11,59 @@ namespace RPG.Modes
     //Normal mode, combat mode, vechile combat mode, space combat mode etc
     public class ModeController : MonoBehaviour
     {
+
+        public static ModeController Instance { get; private set; }
+        public GameModes CurrentGameMode { get; private set; }
+
+
+        void Awake()
+        {
+            if (Instance != null)
+            {
+                Debug.LogError("There is more than one ModeController! " + transform + " + " + Instance);
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+        }
+
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {
-
+            CurrentGameMode = GameModes.Normal;
         }
 
         // Update is called once per frame
         void Update()
         {
-            if(Input.GetKeyDown(KeyCode.C)) 
+            if (Input.GetKeyDown(KeyCode.F3))
+            {
+                if (CurrentGameMode != GameModes.Combat)
                 {
-                    StartCombatMode();
+                    CurrentGameMode = GameModes.Combat;
+                    GameModeChanged();
                 }
+                else
+                {
+                    CurrentGameMode = GameModes.Normal;
+                    GameModeChanged();
+                }
+                
+            }
+                  
         }
 
-
-        public void StartCombatMode()
+        public void GameModeChanged()
         {
-            Bus<CombatModeStartedEvent>.Raise(new CombatModeStartedEvent(this));
+            Bus<GameModeChangedEvent>.Raise(new GameModeChangedEvent(this));
         }
 
-        public void EndComnatMode()
-        {
-            Bus<CombatModeEndedEvent>.Raise(new CombatModeEndedEvent(this));
-        }
     }
 
+}
+
+public enum GameModes
+{
+    Normal,
+    Combat
 }

@@ -2,11 +2,11 @@ using RPG.EventBus;
 using RPG.Modes;
 using UnityEngine;
 
-public class CombatModeEndedEvent: IEvent
+public class GameModeChangedEvent: IEvent
 {
     public ModeController ModeController { get; private set; }
 
-    public CombatModeEndedEvent(ModeController modeController)
+    public GameModeChangedEvent(ModeController modeController)
     {
         ModeController = modeController;
     }

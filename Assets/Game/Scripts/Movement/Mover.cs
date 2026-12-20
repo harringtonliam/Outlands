@@ -1,12 +1,15 @@
 using RPG.Attributes;
 using RPG.Control;
 using RPG.Core;
+using RPG.EventBus;
+using RPG.Modes;
 using RPG.MovementGrid;
 using RPG.Saving;
 using RPG.Stats;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.AI;
@@ -17,17 +20,42 @@ namespace RPG.Movement
     {
         [SerializeField] float maxSpeed = 6f;
         [SerializeField] float maxPathLength = 40f;
+        [SerializeField] float maxCombatPathLength = 10f;
         [SerializeField] private int maxGridMoveDistance = 2;
         [SerializeField] AudioSource footStepSound;
+        
 
+
+        public int NumberOfGridSquaresLeftToMove { get; private set; }
+        public float RemainingCombatPathLength { get; private set; }
 
         NavMeshAgent navMeshAgent;
         Health health;
-        private GridPosition currentGridPosition;
- 
-        private List<GridPosition> validGridPositions;
-         private PlayerSelector playerSelector;
-        private int numberOfGridSquaresLeftToMove;
+
+        private Vector3 currentDestination;
+        private float pathLengthToCurrentDestination;
+        private PlayerSelector playerSelector;
+        private bool isAtDestination;
+
+
+
+        private void Awake()
+        {
+            Bus<StartTurnEvent>.OnEvent += StartOfTurn;
+        }
+
+        private void OnDestroy()
+        {
+            Bus<StartTurnEvent>.OnEvent -= StartOfTurn;
+        }
+
+        private void StartOfTurn(StartTurnEvent args)
+        {
+            if (args.GameObject == this.gameObject)
+            {
+                RemainingCombatPathLength = CombatPathLenght();
+            }
+        }
 
         // Start is called before the first frame update
         void Start()
@@ -37,8 +65,7 @@ namespace RPG.Movement
             playerSelector = GetComponent<PlayerSelector>();
             health.deathUpdated += SetNavMeshAgent;
             SetNavMeshAgent();
-            currentGridPosition = LevelGrid.Instance.GetGridPosition(transform.position);
-            LevelGrid.Instance.SetUnitAtGridPosition(currentGridPosition, this);
+            currentDestination = transform.position;
         }
 
         private void OnDisable()
@@ -60,31 +87,29 @@ namespace RPG.Movement
         void Update()
         {
             UpdateAnimator();
-            GridPosition newGridPosition = LevelGrid.Instance.GetGridPosition(transform.position);
-            if(newGridPosition != currentGridPosition)
+            //TODO: 11.12.2026  remove the grid position code, 
+            //GridPosition newGridPosition = LevelGrid.Instance.GetGridPosition(transform.position);
+            //if(newGridPosition != currentGridPosition  && newGridPosition == destinationGridPosition)
+            //{
+            //    LevelGrid.Instance.UnitMovedGridPosition(this, currentGridPosition, newGridPosition);
+            //    currentGridPosition = newGridPosition;
+            //    if (NumberOfGridSquaresLeftToMove > 0) NumberOfGridSquaresLeftToMove--;
+            //    Bus<MovedGridPositionEvent>.Raise(new MovedGridPositionEvent(this));
+            //}
+            if(!isAtDestination && Vector3.Distance(transform.position, currentDestination) < 0.1f)
             {
-                LevelGrid.Instance.UnitMovedGridPosition(this, currentGridPosition, newGridPosition);
-                currentGridPosition = newGridPosition;
-                numberOfGridSquaresLeftToMove--;
+                //reached destination
+                isAtDestination = true;
+                GetComponent<ActionScheduler>().CancelCurrentAction();
+                RemainingCombatPathLength = Mathf.Clamp(RemainingCombatPathLength - pathLengthToCurrentDestination, 0f, maxCombatPathLength);
             }
 
-            //TODO:  A way of showing how many sqaures are left to move without referencing play selector
-            //if (navMeshAgent.remainingDistance < 0.25f && playerSelector != null && playerSelector.IsSelected)
-            //{
-            //    ShowValidGridDestinations();
-            //}
         }
 
         private void SetNavMeshAgent()
         {
             navMeshAgent.enabled = !health.IsDead;
         }
-
-        private void PlayerSelected()
-        {
-            //ShowValidGridDestinations();
-        }
-
 
 
         private void UpdateAnimator()
@@ -105,30 +130,25 @@ namespace RPG.Movement
             bool hasPath = NavMesh.CalculatePath(transform.position, destination, NavMesh.AllAreas, navMeshPath);
             if (!hasPath) return false;
             if (navMeshPath.status != NavMeshPathStatus.PathComplete) return false;
-            if (GetPathLength(navMeshPath) > maxPathLength) return false;
+            float maxPathLenghtToCheck = maxPathLength;
+            if (ModeController.Instance.CurrentGameMode == GameModes.Combat)
+            {
+                maxPathLenghtToCheck = RemainingCombatPathLength;
+            }
+            if (GetPathLength(navMeshPath) > maxPathLenghtToCheck) return false;
             return true;
         }
-
-        //During combat valid movement destinations are defined by the GridSystem
-        public  bool CanMoveToInCombat(Vector3 destination)
-        {
-            //if the game is not in combat mode this does not mater so return true
-            if (!isInCombat()) return true;
-
-            //Get the destination grid postion
-            GridPosition gridPosition = LevelGrid.Instance.GetGridPosition(destination);
-            Debug.Log("CanMoveToInCombat gridPositon " + gridPosition.ToString());
-            bool isValidGridPosition = IsValidActionGridPosition(gridPosition);
-            Debug.Log("CanMoveToInCombat isValidGridPosition " + isValidGridPosition.ToString());
-            return isValidGridPosition;
-        }
-
 
 
         public void StartMovementAction(Vector3 destination, float speedFraction)
         {
-
+            currentDestination = destination;
+            NavMeshPath navMeshPath = new NavMeshPath();
+            NavMesh.CalculatePath(transform.position, destination, NavMesh.AllAreas, navMeshPath);
+            pathLengthToCurrentDestination = GetPathLength(navMeshPath);
+            isAtDestination = false;
             GetComponent<ActionScheduler>().StartAction(this);
+
             MoveTo(destination, speedFraction);
         }
 
@@ -145,63 +165,64 @@ namespace RPG.Movement
         }
 
 
-        public bool IsValidActionGridPosition(GridPosition gridPosition)
-        {
-            //TODO: 27/11/2026 Using validGridPositions.contains causes a stack overflow.  foreach works for some reason
-            bool isValid = false;
-            List<GridPosition> validGridPositions = GetValidActionGridPositionList();
-            Debug.Log("Mover IsValidActionGridPosotion " + validGridPositions.Count + " " +gridPosition.ToString());
-            foreach (GridPosition validGridPosition in validGridPositions)
-            {
-                if(validGridPosition != null && gridPosition == validGridPosition) 
-                {
-                    Debug.Log("Mover IsValidActionGridPosotion match found "); 
-                    isValid = true;
-                }
-            }
-            return isValid; 
-        }
+        //public bool IsValidActionGridPosition(GridPosition gridPosition)
+        //{
+        //    //TODO: 27/11/2026 Using validGridPositions.contains causes a stack overflow.  foreach works for some reason
+        //    bool isValid = false;
+        //    List<GridPosition> validGridPositions = GetValidActionGridPositionList();
+        //    Debug.Log("Mover IsValidActionGridPosotion " + validGridPositions.Count + " " +gridPosition.ToString());
+        //    foreach (GridPosition validGridPosition in validGridPositions)
+        //    {
+        //        if(validGridPosition != null && gridPosition == validGridPosition) 
+        //        {
+        //            Debug.Log("Mover IsValidActionGridPosotion match found "); 
+        //            isValid = true;
+        //        }
+        //    }
+        //    return isValid; 
+        //}
 
-        public void ShowValidGridDestinations()
-        {
-            validGridPositions = GetValidActionGridPositionList();
-            GridSystemVisual gridSystemVisual = FindAnyObjectByType<GridSystemVisual>();
-            if (gridSystemVisual == null) return ;
-            gridSystemVisual.HideAllGridPositions();
-            gridSystemVisual.ShowGridPositionList(validGridPositions);
-        }
+        //public void ShowValidGridDestinations()
+        //{
+        //    validGridPositions = GetValidActionGridPositionList();
+        //    GridSystemVisual gridSystemVisual = FindAnyObjectByType<GridSystemVisual>();
+        //    if (gridSystemVisual == null) return ;
+        //    gridSystemVisual.HideAllGridPositions();
+        //    gridSystemVisual.ShowGridPositionList(validGridPositions);
+        //}
 
 
-        public List<GridPosition> GetValidActionGridPositionList()
-        {
-            List<GridPosition> gridPositions = new List<GridPosition>();
+        //public List<GridPosition> GetValidActionGridPositionList()
+        //{
+        //    List<GridPosition> gridPositions = new List<GridPosition>();
 
-            for (int x = -maxGridMoveDistance; x <= maxGridMoveDistance; x++)
-            {
-                for (int z = -maxGridMoveDistance; z<= maxGridMoveDistance; z++)
-                {
-                    GridPosition offsetGridPosition  = new GridPosition(x, z);
-                    GridPosition testGridPosition =  currentGridPosition + offsetGridPosition;
-                    if(!LevelGrid.Instance.IsValidGridPosition(testGridPosition))
-                    {
-                        continue;
-                    }
-                    if (currentGridPosition == testGridPosition)
-                    {
-                        continue;
-                    }
 
-                    if(LevelGrid.Instance.IsGridPositionOccupied(testGridPosition))
-                    {
-                        continue;
-                    }
+        //    for (int x = -NumberOfGridSquaresLeftToMove; x <= NumberOfGridSquaresLeftToMove; x++)
+        //    {
+        //        for (int z = -NumberOfGridSquaresLeftToMove; z<= NumberOfGridSquaresLeftToMove; z++)
+        //        {
+        //            GridPosition offsetGridPosition  = new GridPosition(x, z);
+        //            GridPosition testGridPosition =  currentGridPosition + offsetGridPosition;
+        //            if(!LevelGrid.Instance.IsValidGridPosition(testGridPosition))
+        //            {
+        //                continue;
+        //            }
+        //            if (currentGridPosition == testGridPosition)
+        //            {
+        //                continue;
+        //            }
+
+        //            if(LevelGrid.Instance.IsGridPositionOccupied(testGridPosition))
+        //            {
+        //                continue;
+        //            }
                         
-                    gridPositions.Add(testGridPosition);
-                }
-            }
-
-            return gridPositions;
-        }
+        //            gridPositions.Add(testGridPosition);
+        //        }
+        //    }
+        //    Debug.Log("Mover gridPositionList size of list= " + gridPositions.Count);
+        //    return gridPositions;
+        //}
 
         //AnimationEvents
         public void FootR()
@@ -262,15 +283,23 @@ namespace RPG.Movement
                 float distance = Vector3.Distance(navMeshPath.corners[i], navMeshPath.corners[i + 1]);
                 totalPathLength += distance;
             }
-
             return totalPathLength;
         }
 
-        private bool isInCombat()
+        private float CombatPathLenght()
         {
-            //TODO: return true for now
-            return true;
+            //TODO: calculate the remaining path lenght for combat.  Need to check for health
+            float combatPathLenght = maxCombatPathLength;
+            if (GetComponent<Encumberance>().IsEncumbered())
+            {
+                combatPathLenght = combatPathLenght / 2;
+            }
+
+            return combatPathLenght;
         }
+
+        
+
 
 
     }

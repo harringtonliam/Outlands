@@ -1,13 +1,16 @@
+using RPG.Core;
+using RPG.Modes;
+using RPG.Movement;
+using RPG.MovementGrid;
+using RPG.UI.InGame;
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
-using System;
 using UnityEngine.AI;
 using UnityEngine.EventSystems;
-using RPG.Movement;
-using RPG.Core;
-using RPG.UI.InGame;
-using RPG.MovementGrid;
+using UnityEngine.Rendering;
 
 namespace RPG.Control
 {
@@ -43,8 +46,8 @@ namespace RPG.Control
         // Update is called once per frame
         void Update()
         {
-            //During combat interaction is handled in the PlayerController class
-            //if (isInCombat()) return;
+            //During combat th current action needs to finish before another one can be issued
+            if (ModeController.Instance.CurrentGameMode ==  GameModes.Combat && PlayerSelector.GetFirstSelectedPlayer().GetComponent<ActionScheduler>().GetCurrentAction() != null) return;
 
             if (InteractWithUI()&& !isMouseBeingDragged) return;
 
@@ -59,7 +62,21 @@ namespace RPG.Control
             
             if (InteractWithMovement()) return;
 
+            //InteractWithCombatMovementPath();
+
             SetCursorType(CursorType.None);
+        }
+
+        private void InteractWithCombatMovementPath()
+        {
+            if (ModeController.Instance.CurrentGameMode != GameModes.Combat) return;
+            var currentPlayer = PlayerSelector.GetFirstSelectedPlayer();
+            LineRenderer lineRenderer = currentPlayer.GetComponent<LineRenderer>();
+            Vector3 target;
+            bool hashit = RaycastNavMesh(out target);
+
+
+
         }
 
         private bool InteractWithUI()
@@ -136,6 +153,7 @@ namespace RPG.Control
 
         private bool InteractWithMovement()
         {
+            
             Vector3 target;
             Vector3[] offsetTargets = new Vector3[5];
             bool hashit = RaycastNavMesh(out target);
@@ -184,9 +202,14 @@ namespace RPG.Control
                             var newDestinaton = destinationIndicator.transform.position;
                             destinationIndicator.transform.position = player.transform.position;
                             destinationIndicator.gameObject.SetActive(false);
+                            if (player.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
+                            {
+                                Debug.Log("line render enabled = false");
+                                lineRenderer.enabled = false;
+                            }
                             Mover playerMover = player.GetComponent<Mover>();
 
-                            if (playerMover != null && playerMover.CanMoveTo(newDestinaton)  && playerMover.CanMoveToInCombat(newDestinaton))
+                            if (playerMover != null && playerMover.CanMoveTo(newDestinaton))//  && playerMover.CanMoveToInCombat(newDestinaton))
                             {
                                 playerMover.StartMovementAction(newDestinaton, 1f);
                             }
@@ -211,6 +234,12 @@ namespace RPG.Control
                         {
                             MovementDestinationIndicator destinationIndicator = player.GetComponent<PlayerSelector>().MovementDestinationIndicator;
                             destinationIndicator.gameObject.SetActive(false);
+                            Debug.Log("destinationIndicator= false");
+                            if (player.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
+                            {
+                                Debug.Log("line render enabled = false");
+                                lineRenderer.enabled = false;
+                            }
                         }
                         //Dragging the mouse
                         isMouseBeingDragged = true;
@@ -219,6 +248,7 @@ namespace RPG.Control
                     Bounds selectectBoxBounds = ResizeSelectionBox();
                 }
                 SetCursorType(CursorType.Movement);
+                CalculatePathToMovementTarget(mover, target);
                 return true;
             }
             return false;
@@ -244,6 +274,7 @@ namespace RPG.Control
                     if (destinationIndicator != null)
                     {
                         destinationIndicator.transform.position = targets[playerIndex];
+                        CalculatePathToMovementTarget(playerMover, targets[playerIndex]);
                         destinationIndicator.gameObject.SetActive(true);
                     }
 
@@ -252,6 +283,30 @@ namespace RPG.Control
                 playerIndex++;
             }
             return targets;
+        }
+
+        private void CalculatePathToMovementTarget(Mover playerMover, Vector3 target)
+        {
+            if (ModeController.Instance.CurrentGameMode != GameModes.Combat) return;
+            NavMeshPath path = new NavMeshPath();
+            NavMesh.CalculatePath(playerMover.transform.position, target, NavMesh.AllAreas, path);
+            float fullDistance = 0f;
+            for (int i = 0; i < path.corners.Length - 1; i++)
+            {
+                fullDistance += Vector3.Distance(path.corners[i], path.corners[i + 1]);
+            }
+
+            if (playerMover.gameObject.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
+            {
+                lineRenderer.enabled = true;
+                //// Set the number of vertices
+                lineRenderer.positionCount = path.corners.Length;
+                for (int j = 0; j < path.corners.Length; j++)
+                {
+                    Debug.Log("path corner " + j + " = " + path.corners[j].ToString());
+                    lineRenderer.SetPosition(j, path.corners[j]);
+                }
+            }
         }
 
         public Vector3 CalculateFormationTarget(Vector3 target , int playerIndex)
@@ -314,11 +369,6 @@ namespace RPG.Control
             }
             return new CursorMapping();
         }
-
-
-
-
-
 
 
         private bool ControlKeyPressed()

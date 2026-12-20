@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using System;
 using RPG.CameraControl;
+using RPG.EventBus;
 
 namespace RPG.Control
 {
@@ -93,6 +94,7 @@ namespace RPG.Control
             {
                 selectedVisual.gameObject.SetActive(selected);
             }
+            Bus<PlayerSelectedEvent>.Raise(new PlayerSelectedEvent(this));
             if (selectedUpdated != null)
             {
                 selectedUpdated();

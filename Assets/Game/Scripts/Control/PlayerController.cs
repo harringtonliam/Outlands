@@ -117,10 +117,10 @@ namespace RPG.Control
             if (hashit)
             {
                 //The CanMove to is the orginal check which looks at navpath lenght
-                //if (!GetComponent<Mover>().CanMoveTo(target)) return false;
+                if (!GetComponent<Mover>().CanMoveTo(target)) return false;
                 //For combat on the grid we will check a grid postion
-                GridPosition mouseGridPosition = LevelGrid.Instance.GetGridPosition(target);
-                if(InputManager.Instance.IsMouseButtonDown() && !mover.IsValidActionGridPosition(mouseGridPosition)) return false; 
+                //GridPosition mouseGridPosition = LevelGrid.Instance.GetGridPosition(target);
+                //if(InputManager.Instance.IsMouseButtonDown() && !mover.IsValidActionGridPosition(mouseGridPosition)) return false; 
 
                 if (InputManager.Instance.IsMouseButtonDown())
                 {

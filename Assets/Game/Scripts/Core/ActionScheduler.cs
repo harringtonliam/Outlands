@@ -10,6 +10,16 @@ namespace RPG.Core
     {
         IAction currentAction;
 
+        public string GetCurrentActionString()
+        {
+            if (currentAction == null) return "Current action is null";
+            return currentAction.ToString();
+        }
+
+        public IAction GetCurrentAction()
+        {
+            return currentAction;
+        }
 
         public void StartAction(IAction action)
         {

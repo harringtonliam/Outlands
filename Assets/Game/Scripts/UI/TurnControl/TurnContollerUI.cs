@@ -2,6 +2,10 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 using RPG.TurnSystem;
+using RPG.Control;
+using RPG.Movement;
+using RPG.Core;
+
 
 
 namespace RPG.UI.TurnControl
@@ -9,6 +13,8 @@ namespace RPG.UI.TurnControl
     public class TurnContollerUI : MonoBehaviour
     {
         [SerializeField] Button endTurnButton;
+        [SerializeField] TextMeshProUGUI movementLeft;
+        [SerializeField] TextMeshProUGUI currentAction;
         [SerializeField] TurnController turnController;
 
  
@@ -21,7 +27,15 @@ namespace RPG.UI.TurnControl
         // Update is called once per frame
         void Update()
         {
-
+            var player = PlayerSelector.GetFirstSelectedPlayer();
+            if(player.TryGetComponent<Mover>(out Mover mover))
+            {
+                movementLeft.text = mover.RemainingCombatPathLength.ToString("0.00");
+            }
+            if(player.TryGetComponent<ActionScheduler>(out ActionScheduler actionScheduler))
+            {
+                currentAction.text = actionScheduler.GetCurrentActionString();
+            }
         }
 
         private void EndTurnButtonClick()
