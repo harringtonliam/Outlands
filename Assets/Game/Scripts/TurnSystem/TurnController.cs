@@ -1,12 +1,14 @@
 using NUnit.Framework;
 using RPG.Combat;
+using RPG.Control;
 using RPG.Core;
 using RPG.EventBus;
+using RPG.Modes;
+using RPG.Movement;
+using RPGCharacterAnims.Actions;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using RPG.Modes;
-using RPG.Control;
 
 namespace RPG.TurnSystem
 {
@@ -110,6 +112,16 @@ namespace RPG.TurnSystem
             {
                 lineRenderer.enabled = false;
             }
+            if (participents[currentTurn].fighting.TryGetComponent<PlayerSelector>(out PlayerSelector playerSelector))
+            {
+                var destinationIndicator = playerSelector.MovementDestinationIndicator;
+                if (destinationIndicator != null)
+                {
+                    destinationIndicator.transform.position = playerSelector.transform.position;
+                    destinationIndicator.gameObject.SetActive(false);
+                }
+            }
+
             //If that was the End Turn of the last participent end the round and return
             //Move down the list of participents one step and start their turn
             currentTurn++;

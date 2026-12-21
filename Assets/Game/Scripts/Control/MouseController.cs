@@ -1,4 +1,5 @@
 using RPG.Core;
+using RPG.EventBus;
 using RPG.Modes;
 using RPG.Movement;
 using RPG.MovementGrid;
@@ -7,6 +8,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using UnityEditor.Toolbars;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.EventSystems;
@@ -36,6 +38,15 @@ namespace RPG.Control
         private Vector2 startingMousePosition;
         HashSet<PlayerSelector> playersToSelect = new(5);
 
+        private void Awake()
+        {
+            Bus<MoverReachedDestinationEvent>.OnEvent += MoversReachedDestination;
+        }
+
+        private void OnDestroy()
+        {
+            Bus<MoverReachedDestinationEvent>.OnEvent -= MoversReachedDestination;
+        }
 
         // Start is called before the first frame update
         void Start()
@@ -47,7 +58,11 @@ namespace RPG.Control
         void Update()
         {
             //During combat th current action needs to finish before another one can be issued
-            if (ModeController.Instance.CurrentGameMode ==  GameModes.Combat && PlayerSelector.GetFirstSelectedPlayer().GetComponent<ActionScheduler>().GetCurrentAction() != null) return;
+            if (ModeController.Instance.CurrentGameMode == GameModes.Combat && PlayerSelector.GetFirstSelectedPlayer().GetComponent<ActionScheduler>().GetCurrentAction() != null)
+            {
+                EnableLineRenderer(false);
+                return;
+            }
 
             if (InteractWithUI()&& !isMouseBeingDragged) return;
 
@@ -198,15 +213,13 @@ namespace RPG.Control
                         int playerIndex = 0;
                         foreach (var player in PlayerSelector.GetAllSelectedPlayers())
                         {
+                            //TODO 21.12.2026 leave the movement desination indicator enabled and positioned where the player is moving to
                             MovementDestinationIndicator destinationIndicator = player.GetComponent<PlayerSelector>().MovementDestinationIndicator;
                             var newDestinaton = destinationIndicator.transform.position;
-                            destinationIndicator.transform.position = player.transform.position;
-                            destinationIndicator.gameObject.SetActive(false);
-                            if (player.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
-                            {
-                                Debug.Log("line render enabled = false");
-                                lineRenderer.enabled = false;
-                            }
+                            //TODO 21.12.2026 leave the movement desination indicator enabled and positioned where the player is moving to
+                            //destinationIndicator.transform.position = player.transform.position;
+                            //destinationIndicator.gameObject.SetActive(false);
+
                             Mover playerMover = player.GetComponent<Mover>();
 
                             if (playerMover != null && playerMover.CanMoveTo(newDestinaton))//  && playerMover.CanMoveToInCombat(newDestinaton))
@@ -235,11 +248,6 @@ namespace RPG.Control
                             MovementDestinationIndicator destinationIndicator = player.GetComponent<PlayerSelector>().MovementDestinationIndicator;
                             destinationIndicator.gameObject.SetActive(false);
                             Debug.Log("destinationIndicator= false");
-                            if (player.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
-                            {
-                                Debug.Log("line render enabled = false");
-                                lineRenderer.enabled = false;
-                            }
                         }
                         //Dragging the mouse
                         isMouseBeingDragged = true;
@@ -248,6 +256,15 @@ namespace RPG.Control
                     Bounds selectectBoxBounds = ResizeSelectionBox();
                 }
                 SetCursorType(CursorType.Movement);
+                //TODO: 20122026 Commenting out code to show the destination indicator whne the mouse is being moved
+                //For conistantancy the destination indicator will only be set when the mouse is clicked to confirm a movement destination
+                //var destinationIndicator2 = mover.GetComponent<PlayerSelector>().MovementDestinationIndicator;
+                //if (destinationIndicator2 != null)
+                //{
+                //    destinationIndicator2.transform.position = target;
+                //    CalculatePathToMovementTarget(mover, target);
+                //    destinationIndicator2.gameObject.SetActive(true);
+                //}
                 CalculatePathToMovementTarget(mover, target);
                 return true;
             }
@@ -274,7 +291,7 @@ namespace RPG.Control
                     if (destinationIndicator != null)
                     {
                         destinationIndicator.transform.position = targets[playerIndex];
-                        CalculatePathToMovementTarget(playerMover, targets[playerIndex]);
+                        //CalculatePathToMovementTarget(playerMover, targets[playerIndex]);
                         destinationIndicator.gameObject.SetActive(true);
                     }
 
@@ -393,6 +410,28 @@ namespace RPG.Control
             selectionBox.sizeDelta = new Vector2(Mathf.Abs(width), Mathf.Abs(height));
 
             return new Bounds(selectionBox.anchoredPosition, selectionBox.sizeDelta);
+        }
+
+        private void EnableLineRenderer(bool enable)
+        {
+            if(PlayerSelector.GetFirstSelectedPlayer().TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
+            {
+                Debug.Log("EnableLineRenderer " + enable);
+                lineRenderer.enabled = enable;
+            }
+        }
+
+        private void MoversReachedDestination(MoverReachedDestinationEvent args)
+        {
+            if (args.Mover.TryGetComponent<PlayerSelector>(out PlayerSelector playerSelector))
+            {
+                var destinationIndicator = playerSelector.MovementDestinationIndicator;
+                if (destinationIndicator != null)
+                {
+                    destinationIndicator.transform.position = playerSelector.transform.position;
+                    destinationIndicator.gameObject.SetActive(false);
+                }
+            }
         }
     }
 

@@ -102,6 +102,7 @@ namespace RPG.Movement
                 isAtDestination = true;
                 GetComponent<ActionScheduler>().CancelCurrentAction();
                 RemainingCombatPathLength = Mathf.Clamp(RemainingCombatPathLength - pathLengthToCurrentDestination, 0f, maxCombatPathLength);
+                Bus<MoverReachedDestinationEvent>.Raise(new MoverReachedDestinationEvent(this));
             }
 
         }
@@ -148,7 +149,6 @@ namespace RPG.Movement
             pathLengthToCurrentDestination = GetPathLength(navMeshPath);
             isAtDestination = false;
             GetComponent<ActionScheduler>().StartAction(this);
-
             MoveTo(destination, speedFraction);
         }
 
