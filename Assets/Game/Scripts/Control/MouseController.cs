@@ -77,8 +77,6 @@ namespace RPG.Control
             
             if (InteractWithMovement()) return;
 
-            //InteractWithCombatMovementPath();
-
             SetCursorType(CursorType.None);
         }
 
@@ -179,7 +177,12 @@ namespace RPG.Control
                 
 
 
-                if (!mover.CanMoveTo(target)) return false;
+                if (!mover.CanMoveTo(target)  && ModeController.Instance.CurrentGameMode != GameModes.Combat) return false;
+                if (!mover.CanMoveTo(target) && ModeController.Instance.CurrentGameMode == GameModes.Combat)
+                {
+                    //In combat mode, if the player cannot move to the target find the nearest target they can move to
+                    target = CalcTargetPlayerCanMoveTo(mover, target);
+                }
                 if (InputManager.Instance.IsMouseButtonUp())
                 {
                     //Disable the selection box 
@@ -256,20 +259,13 @@ namespace RPG.Control
                     Bounds selectectBoxBounds = ResizeSelectionBox();
                 }
                 SetCursorType(CursorType.Movement);
-                //TODO: 20122026 Commenting out code to show the destination indicator whne the mouse is being moved
-                //For conistantancy the destination indicator will only be set when the mouse is clicked to confirm a movement destination
-                //var destinationIndicator2 = mover.GetComponent<PlayerSelector>().MovementDestinationIndicator;
-                //if (destinationIndicator2 != null)
-                //{
-                //    destinationIndicator2.transform.position = target;
-                //    CalculatePathToMovementTarget(mover, target);
-                //    destinationIndicator2.gameObject.SetActive(true);
-                //}
                 CalculatePathToMovementTarget(mover, target);
                 return true;
             }
             return false;
         }
+
+
 
         private bool HasMouseBeenDraggedFarEnough()
         {
@@ -302,6 +298,36 @@ namespace RPG.Control
             return targets;
         }
 
+        //TODO:  23.12.2026  Combine CalcTargetPlayerCanMoveTo and CalculatePathToMovementTarget?????
+        private Vector3 CalcTargetPlayerCanMoveTo(Mover mover, Vector3 target)
+        {
+            if (ModeController.Instance.CurrentGameMode != GameModes.Combat) 
+                return target;
+            //TODO :if the target is not on the navmesh find the nearest point on the navmesh
+
+            //calculate the navmesh path
+            NavMeshPath navMeshPath = new NavMeshPath();
+            bool hasPath = NavMesh.CalculatePath(mover.transform.position, target, NavMesh.AllAreas, navMeshPath);
+            if (!hasPath) return target;
+            float pathLengthSoFar = 0f;
+            //Then find how far along the path the unit can travel return that target
+            for (int i = 0; i < navMeshPath.corners.Length - 1; i++)
+            {
+                float pathSectionLength = Vector3.Distance(navMeshPath.corners[i], navMeshPath.corners[i + 1]);
+                pathLengthSoFar += pathSectionLength;
+                if (pathLengthSoFar >= mover.RemainingCombatPathLength)
+                {
+                    //Debug.Log("exceeded path length " + pathLengthSoFar.ToString() + mover.RemainingCombatPathLength);
+                    float distanceExceededBy = pathLengthSoFar - mover.RemainingCombatPathLength;
+                    float distanceToTravelAlongLastLength = pathSectionLength - distanceExceededBy;
+                    Vector3 directionOfSection = (navMeshPath.corners[i + 1] - navMeshPath.corners[i]).normalized;
+                    target = navMeshPath.corners[i] + (directionOfSection * distanceToTravelAlongLastLength);
+                    break;
+                }
+            }
+            return target;
+        }
+
         private void CalculatePathToMovementTarget(Mover playerMover, Vector3 target)
         {
             if (ModeController.Instance.CurrentGameMode != GameModes.Combat) return;
@@ -320,7 +346,6 @@ namespace RPG.Control
                 lineRenderer.positionCount = path.corners.Length;
                 for (int j = 0; j < path.corners.Length; j++)
                 {
-                    Debug.Log("path corner " + j + " = " + path.corners[j].ToString());
                     lineRenderer.SetPosition(j, path.corners[j]);
                 }
             }
@@ -416,7 +441,6 @@ namespace RPG.Control
         {
             if(PlayerSelector.GetFirstSelectedPlayer().TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
             {
-                Debug.Log("EnableLineRenderer " + enable);
                 lineRenderer.enabled = enable;
             }
         }
