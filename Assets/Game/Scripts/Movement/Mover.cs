@@ -28,6 +28,7 @@ namespace RPG.Movement
 
         public int NumberOfGridSquaresLeftToMove { get; private set; }
         public float RemainingCombatPathLength { get; private set; }
+        public float MaxCombatPathLength { get { return maxCombatPathLength; }  }
 
         NavMeshAgent navMeshAgent;
         Health health;

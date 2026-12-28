@@ -333,22 +333,12 @@ namespace RPG.Control
             if (ModeController.Instance.CurrentGameMode != GameModes.Combat) return;
             NavMeshPath path = new NavMeshPath();
             NavMesh.CalculatePath(playerMover.transform.position, target, NavMesh.AllAreas, path);
-            float fullDistance = 0f;
-            for (int i = 0; i < path.corners.Length - 1; i++)
+            
+            if(playerMover.TryGetComponent<DrawNavMeshPath>(out DrawNavMeshPath drawNavMeshPath))
             {
-                fullDistance += Vector3.Distance(path.corners[i], path.corners[i + 1]);
+                drawNavMeshPath.ShowNavMeshPath(path, playerMover.MaxCombatPathLength, playerMover.RemainingCombatPathLength);
             }
 
-            if (playerMover.gameObject.TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
-            {
-                lineRenderer.enabled = true;
-                //// Set the number of vertices
-                lineRenderer.positionCount = path.corners.Length;
-                for (int j = 0; j < path.corners.Length; j++)
-                {
-                    lineRenderer.SetPosition(j, path.corners[j]);
-                }
-            }
         }
 
         public Vector3 CalculateFormationTarget(Vector3 target , int playerIndex)
