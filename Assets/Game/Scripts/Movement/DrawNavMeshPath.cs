@@ -1,3 +1,5 @@
+using RPG.EventBus;
+using System;
 using System.IO;
 using UnityEngine;
 using UnityEngine.AI;
@@ -12,6 +14,18 @@ namespace RPG.Movement
 
         private LineRenderer lineRenderer;
         private GameObject navMeshPathEndPoint;
+
+
+        private void Awake()
+        {
+            Bus<EndTurnEvent>.OnEvent += EndOfTurn;
+        }
+
+        private void OnDestroy()
+        {
+            Bus<EndTurnEvent>.OnEvent -= EndOfTurn;
+        }
+
 
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -34,8 +48,13 @@ namespace RPG.Movement
             config.GetNavMeshPathColor(navMeshPathLength, maxCombatPathLength, remainingCombatPathLength, out Color startColor, out Color endColor);
 
             lineRenderer.enabled = true;
-            lineRenderer.startColor = startColor;
-            lineRenderer.endColor = endColor;
+            float alpha = 1.0f;
+            Gradient gradient = new Gradient();
+            gradient.SetKeys(
+                new GradientColorKey[] { new GradientColorKey(startColor, 0.0f), new GradientColorKey(endColor, 1.0f) },
+                new GradientAlphaKey[] { new GradientAlphaKey(alpha, 0.0f), new GradientAlphaKey(alpha, 1.0f)}
+                );
+            lineRenderer.colorGradient = gradient;
 
             //// Set the number of vertices
             lineRenderer.positionCount = navMeshPath.corners.Length;
@@ -53,7 +72,14 @@ namespace RPG.Movement
             lineRenderer.enabled = false;
             navMeshPathEndPoint.SetActive(false);
         }
-        
+
+        private void EndOfTurn(EndTurnEvent args)
+        {
+            if (args.GameObject == this.gameObject)
+            {
+                HideNavMeshPath();
+            }
+        }
     }
 
 }

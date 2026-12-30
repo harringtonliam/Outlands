@@ -57,10 +57,13 @@ namespace RPG.Control
         // Update is called once per frame
         void Update()
         {
-            //During combat th current action needs to finish before another one can be issued
+            //During combat the current action needs to finish before another one can be issued
             if (ModeController.Instance.CurrentGameMode == GameModes.Combat && PlayerSelector.GetFirstSelectedPlayer().GetComponent<ActionScheduler>().GetCurrentAction() != null)
             {
-                EnableLineRenderer(false);
+                if (PlayerSelector.GetFirstSelectedPlayer().TryGetComponent<DrawNavMeshPath>(out DrawNavMeshPath drawNavMeshPath))
+                {
+                    drawNavMeshPath.HideNavMeshPath();
+                }
                 return;
             }
 
@@ -429,10 +432,7 @@ namespace RPG.Control
 
         private void EnableLineRenderer(bool enable)
         {
-            if(PlayerSelector.GetFirstSelectedPlayer().TryGetComponent<LineRenderer>(out LineRenderer lineRenderer))
-            {
-                lineRenderer.enabled = enable;
-            }
+
         }
 
         private void MoversReachedDestination(MoverReachedDestinationEvent args)

@@ -119,6 +119,7 @@ namespace RPG.TurnSystem
                 {
                     destinationIndicator.transform.position = playerSelector.transform.position;
                     destinationIndicator.gameObject.SetActive(false);
+                    Bus<EndTurnEvent>.Raise(new EndTurnEvent(playerSelector.gameObject));
                 }
             }
 
