@@ -88,15 +88,6 @@ namespace RPG.Movement
         void Update()
         {
             UpdateAnimator();
-            //TODO: 11.12.2026  remove the grid position code, 
-            //GridPosition newGridPosition = LevelGrid.Instance.GetGridPosition(transform.position);
-            //if(newGridPosition != currentGridPosition  && newGridPosition == destinationGridPosition)
-            //{
-            //    LevelGrid.Instance.UnitMovedGridPosition(this, currentGridPosition, newGridPosition);
-            //    currentGridPosition = newGridPosition;
-            //    if (NumberOfGridSquaresLeftToMove > 0) NumberOfGridSquaresLeftToMove--;
-            //    Bus<MovedGridPositionEvent>.Raise(new MovedGridPositionEvent(this));
-            //}
             if(!isAtDestination && Vector3.Distance(transform.position, currentDestination) < 0.1f)
             {
                 //reached destination
@@ -139,6 +130,41 @@ namespace RPG.Movement
             }
             if (GetPathLength(navMeshPath) > maxPathLenghtToCheck) return false;
             return true;
+        }
+
+
+        /// <summary>
+        ///     Takes the desired movemnt target and then works out how far along the navmesh path
+        ///     the mover can to move to in one combat turn
+        /// </summary>
+        /// <param name="target">the desired movement target</param>
+        /// <returns>
+        ///     the position on the navmesh path the mover can move to 
+        /// </returns>
+        public Vector3 CalcTargetMoverCanMoveTo(Vector3 target)
+        {
+            if (ModeController.Instance.CurrentGameMode != GameModes.Combat)
+                return target;
+            //calculate the navmesh path
+            NavMeshPath navMeshPath = new NavMeshPath();
+            bool hasPath = NavMesh.CalculatePath(transform.position, target, NavMesh.AllAreas, navMeshPath);
+            if (!hasPath) return target;
+            float pathLengthSoFar = 0f;
+            //Then find how far along the path the unit can travel and return that target
+            for (int i = 0; i < navMeshPath.corners.Length - 1; i++)
+            {
+                float pathSectionLength = Vector3.Distance(navMeshPath.corners[i], navMeshPath.corners[i + 1]);
+                pathLengthSoFar += pathSectionLength;
+                if (pathLengthSoFar >= RemainingCombatPathLength)
+                {
+                    float distanceExceededBy = pathLengthSoFar - RemainingCombatPathLength;
+                    float distanceToTravelAlongLastLength = pathSectionLength - distanceExceededBy;
+                    Vector3 directionOfSection = (navMeshPath.corners[i + 1] - navMeshPath.corners[i]).normalized;
+                    target = navMeshPath.corners[i] + (directionOfSection * distanceToTravelAlongLastLength);
+                    break;
+                }
+            }
+            return target;
         }
 
 

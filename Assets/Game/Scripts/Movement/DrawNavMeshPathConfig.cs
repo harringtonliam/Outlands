@@ -16,10 +16,7 @@ namespace RPG.Movement
             startColor = defaultColor; 
             endColor = defaultColor;
             float percentageOfMovementAtTheStart = Mathf.Clamp((remainingCombatPathLength /maxCombatPathLenght) * 100, 0f, 100f);
-            Debug.Log("GetNavMeshPathColor percentageOfMovementAtTheStart=" + percentageOfMovementAtTheStart);
-            
             float percentageOfMovementAtTheEnd = Mathf.Clamp(((remainingCombatPathLength - navMeshPathLenght) / maxCombatPathLenght) *100, 0f, 100f);
-            Debug.Log("GetNavMeshPathColor percentageOfMovementAtTheEnd=" + percentageOfMovementAtTheEnd);
             Array.Sort(navMeshPathColors, (x1, x2) => x1.percentageOfMovementLower.CompareTo(x2.percentageOfMovementLower));
             Array.Reverse(navMeshPathColors);
             //Find StartColor

@@ -49,6 +49,12 @@ namespace RPG.TurnSystem
         }
 
 
+        public Fighting GetCurrentParticipent()
+        {
+            if(participents == null) return null;
+            return participents[currentTurn].fighting;
+        }
+
         private void CheckForCombatGameMode(GameModeChangedEvent args)
         {
             if (args.ModeController.CurrentGameMode != GameModes.Combat) return;
@@ -96,9 +102,10 @@ namespace RPG.TurnSystem
             //Reset all actions (e.g. novment) for particpent
             //Make parcipent selected palyer or actviate their AI for NPC/enemey
             Debug.Log("Starting turn " + participents[currentTurn].fighting.name);
+            Bus<StartTurnEvent>.Raise(new StartTurnEvent(participents[currentTurn].fighting.gameObject));
+            //TODO 31.12.2006  Remove this.  The event raised can handle setting the player selector
             if (participents[currentTurn].fighting.TryGetComponent<PlayerSelector>(out PlayerSelector playerSelector))
             {
-                Bus<StartTurnEvent>.Raise(new StartTurnEvent(playerSelector.gameObject));
                 playerSelector.SetSelected(true);
             }
         }

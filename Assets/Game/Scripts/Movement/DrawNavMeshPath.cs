@@ -1,8 +1,10 @@
 using RPG.EventBus;
 using System;
 using System.IO;
+using Unity.U2D.Physics;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering.Universal;
 
 namespace RPG.Movement
 {
@@ -14,6 +16,8 @@ namespace RPG.Movement
 
         private LineRenderer lineRenderer;
         private GameObject navMeshPathEndPoint;
+
+        private DecalProjector decalProjector;
 
 
         private void Awake()
@@ -34,6 +38,7 @@ namespace RPG.Movement
             lineRenderer = GetComponent<LineRenderer>();
             navMeshPathEndPoint = GameObject.Instantiate(navMeshPathEndPointPrefab, this.transform.position, Quaternion.identity);
             navMeshPathEndPoint.transform.parent = this.transform;
+            decalProjector = navMeshPathEndPoint.GetComponentInChildren<DecalProjector>();
             HideNavMeshPath();
         }
 
@@ -55,6 +60,11 @@ namespace RPG.Movement
                 new GradientAlphaKey[] { new GradientAlphaKey(alpha, 0.0f), new GradientAlphaKey(alpha, 1.0f)}
                 );
             lineRenderer.colorGradient = gradient;
+            if(decalProjector != null)  
+            {
+                Material decalMaterial = decalProjector.material;
+                decalMaterial.color = endColor;
+            }
 
             //// Set the number of vertices
             lineRenderer.positionCount = navMeshPath.corners.Length;

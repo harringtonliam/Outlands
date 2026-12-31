@@ -27,12 +27,13 @@ namespace RPG.UI.TurnControl
         // Update is called once per frame
         void Update()
         {
-            var player = PlayerSelector.GetFirstSelectedPlayer();
-            if(player.TryGetComponent<Mover>(out Mover mover))
+            var participent = turnController.GetCurrentParticipent();
+            if (participent == null) return;
+            if(participent.TryGetComponent<Mover>(out Mover mover))
             {
                 movementLeft.text = mover.RemainingCombatPathLength.ToString("0.00");
             }
-            if(player.TryGetComponent<ActionScheduler>(out ActionScheduler actionScheduler))
+            if(participent.TryGetComponent<ActionScheduler>(out ActionScheduler actionScheduler))
             {
                 currentAction.text = actionScheduler.GetCurrentActionString();
             }

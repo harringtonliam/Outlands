@@ -2,12 +2,14 @@ using RPG.Attributes;
 using RPG.Buildings;
 using RPG.Combat;
 using RPG.Core;
+using RPG.EventBus;
 using RPG.FurnitureControl;
-using RPG.Movement;
 using RPG.GameTime;
+using RPG.Modes;
+using RPG.Movement;
 using System;
-using UnityEngine;
 using System.Collections;
+using UnityEngine;
 
 namespace RPG.Control
 {
@@ -44,6 +46,8 @@ namespace RPG.Control
         private DestinationSettings.DestintationInfo cachedDestinationInfo;
         private bool isAlreadyAtDesitination = false;
 
+        private bool isMyTurn = false;
+
         public AIRelationship AIRelationship
         {
             get{ return aIRelationship;}
@@ -51,11 +55,19 @@ namespace RPG.Control
 
         private void Awake()
         {
-             mover = GetComponent<Mover>();
+            Bus<StartTurnEvent>.OnEvent += StartOfTurn;
+            mover = GetComponent<Mover>();
             if (aIRelationship == AIRelationship.Hostile)
             {
                 IsAggrevated();
             }
+        }
+
+
+
+        private void OnDestroy()
+        {
+            Bus<StartTurnEvent>.OnEvent -= StartOfTurn;
         }
 
         // Start is called before the first frame update
@@ -82,6 +94,10 @@ namespace RPG.Control
             if (GetComponent<Health>().IsDead) return;
 
             if (InteractWithCombat()) return;
+            if (InteractWithMovement()) return;
+            //TODO:  31.12.2026 for now don't allow these during combat while turn based movment is developed
+            if (ModeController.Instance.CurrentGameMode == GameModes.Combat) return;
+
             if (InteractWithSuspicion()) return;
             if (InteractWithPatrolPath()) return;
             if (InteractWithDestination()) return;
@@ -343,9 +359,23 @@ namespace RPG.Control
             return true;
         }
 
+        private bool InteractWithMovement()
+        {
+            if (ModeController.Instance.CurrentGameMode != GameModes.Combat) return false;
+            if (!isMyTurn) return false;
+            if (GetComponent<ActionScheduler>().GetCurrentAction() != null) return false;
+
+
+            var target = mover.CalcTargetMoverCanMoveTo(combatTargetGameObject.transform.position);
+            mover.StartMovementAction(target, 1.0f);
+            return true;
+        }
+        
         private bool InteractWithCombat()
         {
-
+            //TODO: 31.12.206 for now setting this to return to false while turn based movemet is implemented
+            IsAggrevated();  //To calculate a player to move towards
+            return false;
             Fighting fighter = GetComponent<Fighting>();
             if (combatTargetGameObject == null)
             {
@@ -408,6 +438,19 @@ namespace RPG.Control
                 }
             }
             return shortestDistancetToTarget;
+        }
+
+
+        private void StartOfTurn(StartTurnEvent args)
+        {
+            if(args.GameObject == gameObject)
+            {
+                isMyTurn = true;
+            }
+            else
+            {
+                isMyTurn= false;
+            }
         }
 
         void OnDrawGizmosSelected()
