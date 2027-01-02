@@ -8,6 +8,7 @@ using RPG.Saving;
 using RPG.Attributes;
 using RPG.Stats;
 using System.Text;
+using UnityEditor.Toolbars;
 
 namespace RPG.Combat
 {
@@ -487,25 +488,28 @@ namespace RPG.Combat
         {
             if (combatTarget == null) return false;
 
-
-            if (GetComponent<Mover>() != null)
+            //Is target in weapon range
+            if (!GetIsInRange(combatTarget.transform))
             {
-                if (!GetComponent<Mover>().CanMoveTo(combatTarget.transform.position)
-                        && !GetIsInRange(combatTarget.transform))
-                {
-                    return false;
-                }
+                return false;
             }
 
-            if (GetComponent<Mover>() == null)
-            {
-                if (!GetIsInRange(combatTarget.transform))
-                {
-                    return false;
-                }
-            }
-
-
+            //TODO: 02.01.2027 Remove all the checks for movment because they are handled elsewhere in turn based combat
+            //if (GetComponent<Mover>() != null)
+            //{
+            //    if (!GetComponent<Mover>().CanMoveTo(combatTarget.transform.position)
+            //            && !GetIsInRange(combatTarget.transform))
+            //    {
+            //        return false;
+            //    }
+            //}
+            //if (GetComponent<Mover>() == null)
+            //{
+            //    if (!GetIsInRange(combatTarget.transform))
+            //    {
+            //        return false;
+            //    }
+            //}
 
             Health targetHealth = combatTarget.GetComponent<Health>();
             if (targetHealth.IsDead)
@@ -522,10 +526,10 @@ namespace RPG.Combat
         {
             StopAttack();
             target = null;
-            if (GetComponent<Mover>() != null)
-            {
-                GetComponent<Mover>().Cancel();
-            }
+            //if (GetComponent<Mover>() != null)
+            //{
+            //    GetComponent<Mover>().Cancel();
+            //}
            
         }
 

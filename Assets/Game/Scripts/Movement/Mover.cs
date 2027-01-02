@@ -96,6 +96,10 @@ namespace RPG.Movement
                 RemainingCombatPathLength = Mathf.Clamp(RemainingCombatPathLength - pathLengthToCurrentDestination, 0f, maxCombatPathLength);
                 Bus<MoverReachedDestinationEvent>.Raise(new MoverReachedDestinationEvent(this));
             }
+            //if(ModeController.Instance.CurrentGameMode == GameModes.Combat && !navMeshAgent.isStopped)
+            //{
+            //    MoveTo(navMeshAgent.destination, 1.0f);
+            //}
 
         }
 
@@ -181,6 +185,7 @@ namespace RPG.Movement
 
         public void MoveTo(Vector3 destination, float speedFraction)
         {
+            Debug.Log("Mover moveto" + gameObject.name + " " + destination.ToString());
             navMeshAgent.destination = destination;
             float currentMaxSpeed = maxSpeed;
             if (GetComponent<Encumberance>().IsEncumbered())

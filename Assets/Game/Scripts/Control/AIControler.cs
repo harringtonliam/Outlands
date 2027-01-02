@@ -47,6 +47,7 @@ namespace RPG.Control
         private bool isAlreadyAtDesitination = false;
 
         private bool isMyTurn = false;
+        private bool hasMovedThisTurn = false;
 
         public AIRelationship AIRelationship
         {
@@ -363,9 +364,10 @@ namespace RPG.Control
         {
             if (ModeController.Instance.CurrentGameMode != GameModes.Combat) return false;
             if (!isMyTurn) return false;
+
             if (GetComponent<ActionScheduler>().GetCurrentAction() != null) return false;
 
-
+            IsAggrevated();
             var target = mover.CalcTargetMoverCanMoveTo(combatTargetGameObject.transform.position);
             mover.StartMovementAction(target, 1.0f);
             return true;
@@ -373,9 +375,8 @@ namespace RPG.Control
         
         private bool InteractWithCombat()
         {
-            //TODO: 31.12.206 for now setting this to return to false while turn based movemet is implemented
-            IsAggrevated();  //To calculate a player to move towards
-            return false;
+            IsAggrevated(); //To set the combat target;
+
             Fighting fighter = GetComponent<Fighting>();
             if (combatTargetGameObject == null)
             {
@@ -388,6 +389,7 @@ namespace RPG.Control
                 timeSinceLastSawPlayer = 0;
                 fighter.Attack(combatTargetGameObject);
                 AggrevateNearbyEnemies();
+                CheckForEndOfTurn();
                 return true;
             }
             else
@@ -395,6 +397,11 @@ namespace RPG.Control
                 fighter.Cancel();
                 return false;
             }
+        }
+
+        private void CheckForEndOfTurn()
+        {
+            throw new NotImplementedException();
         }
 
         private void AggrevateNearbyEnemies()
@@ -445,7 +452,9 @@ namespace RPG.Control
         {
             if(args.GameObject == gameObject)
             {
+                GetComponent<ActionScheduler>().CancelCurrentAction();
                 isMyTurn = true;
+                hasMovedThisTurn = false;
             }
             else
             {
